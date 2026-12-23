@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คำนวณบิลบอลสเต็ป ฉบับละเอียด — พร้อมวิธีคิดทีละขั้นตอน & คู่มือราคาบอล</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', '"Segoe UI"', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              900: '#0f2547',
+              800: '#1e3c72',
+              700: '#2a5298',
+              600: '#3563b8',
+              100: '#e8f0fe',
+              50: '#f4f7fc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background: linear-gradient(135deg, #0f2547 0%, #1e3c72 48%, #2a5298 100%);
+      min-height: 100vh;
+    }
+    .tab-active {
+      background-color: #ffffff;
+      color: #1e3c72;
+      box-shadow: 0 4px 12px rgba(15, 37, 71, 0.16);
+    }
+    .tab-inactive {
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .tab-inactive:hover {
+      background-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.97);
+      box-shadow: 0 18px 40px rgba(15, 37, 71, 0.22);
+    }
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div class="max-w-6xl mx-auto px-3 sm:px-5 py-6 sm:py-8">
+    <!-- Header -->
+    <header class="text-center text-white mb-6">
+      <div class="inline-flex items-center gap-2 bg-white/15 border border-white/20 px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium mb-3 backdrop-blur-sm">
+        <i data-lucide="calculator" class="w-4 h-4"></i>
+        <span>เครื่องมือคำนวณ &amp; คู่มือราคาบอลฉบับละเอียด</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-bold tracking-tight">คำนวณบิลบอลสเต็ป (Mix Parlay)</h1>
+      <p class="text-blue-100 text-sm sm:text-base mt-2 max-w-2xl mx-auto leading-relaxed">
+        รองรับค่าน้ำทั้ง <strong>EU / HK / MY</strong> แสดงสูตรคำนวณทีละคู่แบบโปร่งใส แยกชัดเจนระหว่าง <strong>ยอดรับรวมทุน</strong> กับ <strong>กำไรสุทธิ</strong> พร้อมคู่มือราคาบอลครบตั้งแต่ 0 ถึง 4.0
+      </p>
+
+      <!-- Tabs -->
+      <nav class="mt-6 inline-flex flex-wrap justify-center gap-1.5 bg-slate-950/25 p-1.5 rounded-2xl border border-white/15" aria-label="เมนูหลัก">
+        <button id="tab-calc" type="button" class="tab-active inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>คำนวณบิลสเต็ป</span>
+        </button>
+        <button id="tab-guide" type="button" class="tab-inactive inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>วิธีคิด &amp; แปลงค่าน้ำ</span>
+        </button>
+        <button id="tab-handicap" type="button" class="tab-inactive inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="list-checks" class="w-4 h-4"></i>
+          <span>คู่มือราคาบอล 0–4.0</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm flex items-center gap-2 border border-white/10">
+      <i data-lucide="info" class="w-4 h-4 text-sky-400 shrink-0"></i>
+      <span id="toast-msg"></span>
+    </div>
+
+    <!-- ==================== TAB 1: CALCULATOR ==================== -->
+    <main id="panel-calc" class="space-y-6 fade-in">
+      <section class="glass-card rounded-3xl p-4 sm:p-7">
+        <!-- Settings Row -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start pb-5 border-b border-slate-200">
+          <!-- Stake Input -->
+          <div class="md:col-span-5">
+            <label for="stakeInput" class="block text-sm font-semibold text-brand-800 mb-1.5">
+              เงินเดิมพัน (บาท)
+            </label>
+            <div class="relative">
+              <input
+                id="stakeInput"
+                type="number"
+                min="0"
+                step="1"
+                value="100"
+                placeholder="กรอกจำนวนเงินเดิมพัน"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-12 text-base font-semibold text-slate-900 num-tabular focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+              />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-medium">฿</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-stake="50" class="stake-preset text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">50</button>
+              <button type="button" data-stake="100" class="stake-preset text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">100</button>
+              <button type="button" data-stake="300" class="stake-preset text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">300</button>
+              <button type="button" data-stake="500" class="stake-preset text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">500</button>
+              <button type="button" data-stake="1000" class="stake-preset text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-brand-100 hover:text-brand-800 text-slate-700 font-medium transition">1,000</button>
+            </div>
+          </div>
+
+          <!-- Odds Format Selector -->
+          <div class="md:col-span-4">
+            <label for="oddsFormat" class="block text-sm font-semibold text-brand-800 mb-1.5">
+              รูปแบบค่าน้ำในบิล
+            </label>
+            <select
+              id="oddsFormat"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:border-brand-600"
+            >
+              <option value="eu">ค่าน้ำยุโรป / ทศนิยม (EU) เช่น 1.90</option>
+              <option value="hk">ค่าน้ำฮ่องกง (HK) เช่น 0.90</option>
+              <option value="my">ค่าน้ำมาเลย์ (MY) เช่น 0.90 หรือ -0.85</option>
+            </select>
+            <p id="oddsFormatHint" class="text-xs text-slate-500 mt-1.5 leading-snug">
+              EU รวมทุน 1.00 ไว้ในค่าน้ำแล้ว เช่น 1.90 หมายถึงแทง 100 ได้รับรวม 190 (กำไร 90)
+            </p>
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="md:col-span-3 flex flex-col gap-1.5">
+            <span class="block text-sm font-semibold text-brand-800 mb-1.5">ตัวอย่างบิลให้ลองดู</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button id="btnPresetDemo" type="button" class="text-xs px-3 py-2 rounded-xl bg-brand-100 text-brand-800 hover:bg-blue-200 font-semibold transition inline-flex items-center gap-1">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>โหลดตัวอย่างครบทุกกรณี</span>
+              </button>
+              <button id="btnClear" type="button" class="text-xs px-3 py-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-semibold transition">
+                ล้างค่า
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pairs Table -->
+        <div class="mt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">รายการคู่บอลในบิล</h2>
+              <p class="text-xs text-slate-500">ปรับผลการแข่งขันหรือค่าน้ำได้ทันที ผลลัพธ์และขั้นตอนการคำนวณจะอัปเดตอัตโนมัติ</p>
+            </div>
+            <span id="pairCountBadge" class="text-xs font-semibold bg-brand-50 text-brand-800 border border-blue-200 px-3 py-1 rounded-full">
+              ทั้งหมด 5 คู่
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-sm border-collapse min-w-[680px]">
+              <thead>
+                <tr class="bg-brand-800 text-white text-left">
+                  <th class="py-3 px-3 font-semibold text-center w-14">คู่ที่</th>
+                  <th class="py-3 px-3 font-semibold w-44">ชื่อคู่ / หมายเหตุ</th>
+                  <th class="py-3 px-3 font-semibold w-36">
+                    ราคาค่าน้ำ <span id="tableOddsLabel" class="font-normal text-blue-200">(EU)</span>
+                  </th>
+                  <th class="py-3 px-3 font-semibold w-56">ผลการแข่งขัน</th>
+                  <th class="py-3 px-3 font-semibold">ตัวคูณ / ผลต่อบิล</th>
+                  <th class="py-3 px-3 font-semibold text-center w-16">ลบ</th>
+                </tr>
+              </thead>
+              <tbody id="betRowsBody" class="divide-y divide-slate-200 bg-white">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+            <div class="flex flex-wrap gap-2">
+              <button id="btnAddRow" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>เพิ่มคู่บอล</span>
+              </button>
+              <button id="btnRemoveLast" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="minus" class="w-4 h-4"></i>
+                <span>ลบคู่สุดท้าย</span>
+              </button>
+            </div>
+            <button id="btnCalculate" type="button" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>คำนวณ &amp; ดูรายละเอียด</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result Summary Card -->
+      <section id="resultSection" class="glass-card rounded-3xl p-4 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-2.5">
+            <div id="statusIconWrap" class="w-10 h-10 rounded-2xl flex items-center justify-center bg-emerald-100 text-emerald-700">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-slate-900">สรุปผลลัพธ์การคำนวณ</h2>
+              <p id="statusSubtitle" class="text-xs sm:text-sm text-slate-500">ตรวจสอบยอดรับรวมทุนและกำไรสุทธิของบิลนี้</p>
+            </div>
+          </div>
+          <span id="billStatusBadge" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            บิลเข้า (ชนะ)
+          </span>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-xs font-medium text-slate-500">เงินเดิมพัน (ทุน)</p>
+            <p id="resStake" class="text-xl sm:text-2xl font-bold text-slate-900 num-tabular mt-1">100.00 ฿</p>
+            <p id="resActiveCount" class="text-xs text-slate-500 mt-1">คำนวณ 5 คู่</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-xs font-medium text-slate-500">ตัวคูณสุทธิของบิล</p>
+            <p id="resMultiplier" class="text-xl sm:text-2xl font-bold text-brand-700 num-tabular mt-1">×1.0000</p>
+            <p id="resHalfLossNote" class="text-xs text-slate-500 mt-1">ไม่มีคู่เสียครึ่ง</p>
+          </div>
+          <div class="rounded-2xl border border-blue-200 bg-brand-50 p-4">
+            <p class="text-xs font-medium text-brand-700">ยอดรับรวมทุน (Total Return)</p>
+            <p id="resTotalReturn" class="text-xl sm:text-2xl font-bold text-brand-900 num-tabular mt-1">0.00 ฿</p>
+            <p class="text-xs text-brand-700/80 mt-1">ทุน + กำไร (หรือที่เหลือคืน)</p>
+          </div>
+          <div id="netProfitCard" class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+            <p id="netProfitLabel" class="text-xs font-medium text-emerald-700">กำไร / ขาดทุนสุทธิ</p>
+            <p id="resNetProfit" class="text-xl sm:text-2xl font-bold text-emerald-800 num-tabular mt-1">+0.00 ฿</p>
+            <p id="resRoi" class="text-xs text-emerald-700/80 mt-1">ROI: 0.00%</p>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Breakdown -->
+        <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm sm:text-base font-bold text-amber-900 flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-4 h-4"></i>
+              <span>วิธีคิดทีละขั้นตอน (คำนวณจริงตามตัวเลขที่คุณกรอก)</span>
+            </h3>
+            <button id="btnCopySummary" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 font-semibold transition inline-flex items-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>คัดลอกสรุปบิล</span>
+            </button>
+          </div>
+          <div id="stepByStepBox" class="space-y-2 text-sm text-slate-800">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 2: GUIDE & CONVERTER ==================== -->
+    <section id="panel-guide" class="hidden space-y-6 fade-in">
+      <!-- 5 Outcomes Detailed Explanation -->
+      <div class="glass-card rounded-3xl p-4 sm:p-7">
+        <h2 class="text-lg sm:text-xl font-bold text-brand-900 flex items-center gap-2 mb-1">
+          <i data-lucide="book-open" class="w-5 h-5 text-brand-700"></i>
+          <span>อธิบายสูตรคำนวณทั้ง 5 ผลลัพธ์ (แบบละเอียด)</span>
+        </h2>
+        <p class="text-sm text-slate-600 mb-5">
+          เว็บเดิมไม่ได้ระบุสูตรตัวเลขของ <strong>ชนะครึ่ง</strong> และไม่บอกผลของ <strong>แพ้เต็ม</strong> ด้านล่างนี้คือหลักการคำนวณมาตรฐานของบิลสเต็ป (Mix Parlay) โดยแปลงค่าน้ำทุกแบบให้เป็น <strong>ค่าน้ำทศนิยม / ยุโรป (d)</strong> ก่อนเสมอ
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-emerald-900">1. ชนะเต็ม (Win)</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900">ตัวคูณ = d</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              คิดค่าน้ำเต็มจำนวนที่แสดงในบิล โดยนำค่า <strong>d</strong> (ค่าน้ำทศนิยมรวมทุน) ไปคูณกับคู่อื่นๆ ได้เลย
+            </p>
+            <div class="mt-2.5 text-xs bg-white rounded-xl p-2.5 border border-emerald-200 num-tabular">
+              <strong>ตัวอย่าง:</strong> ค่าน้ำ EU = <strong>1.90</strong> (HK = 0.90) → ตัวคูณคือ <strong>×1.90</strong>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-teal-200 bg-teal-50/70 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-teal-900">2. ชนะครึ่ง (Half Win)</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-200 text-teal-900">ตัวคูณ = 1 + (d - 1) ÷ 2</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              นำ <strong>เฉพาะส่วนกำไร (d − 1)</strong> มาหาร 2 แล้วค่อยบวกทุน <strong>1.00</strong> กลับเข้าไป <em>(ห้ามเอาค่าน้ำ EU หาร 2 ตรงๆ เพราะจะทำให้ทุนหายไปด้วย!)</em>
+            </p>
+            <div class="mt-2.5 text-xs bg-white rounded-xl p-2.5 border border-teal-200 num-tabular">
+              <strong>ตัวอย่าง:</strong> ค่าน้ำ EU = <strong>1.90</strong> → ส่วนกำไรคือ 0.90 ÷ 2 = 0.45 → บวกทุน 1 = <strong>×1.45</strong>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-slate-900">3. เสมอ / เจ๊า / ยกเลิก (Draw / Push)</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800">ตัวคูณ = 1.00</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              คู่นี้จะถูก <strong>ตัดออกจากการคำนวณ</strong> (เปรียบเสมือนคูณด้วย 1.00) บิลจะไม่ตาย และจะไปคิดจากคู่ที่เหลืออยู่ตามปกติ
+            </p>
+            <div class="mt-2.5 text-xs bg-white rounded-xl p-2.5 border border-slate-200">
+              <strong>ตัวอย่าง:</strong> แทง 5 คู่ เสมอ 1 คู่ ชนะเต็ม 4 คู่ → ระบบจะคิดเหมือนบิลสเต็ป 4 คู่
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-bold text-amber-900">4. แพ้ครึ่ง / เสียครึ่ง (Half Loss)</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">ตัวคูณ = 0.50 (หาร 2)</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              บิลยังไม่ตาย แต่จะ <strong>ตัดค่าน้ำคู่นั้นออกแล้วนำตัวคูณรวมทั้งหมดมาหาร 2</strong> (หรือคูณด้วย 0.5) หากเสียครึ่ง 2 คู่ ก็หาร 2 สองครั้ง (คือ ÷4)
+            </p>
+            <div class="mt-2.5 text-xs bg-white rounded-xl p-2.5 border border-amber-200 num-tabular">
+              <strong>ตัวอย่าง:</strong> คู่อื่นรวมกันได้ ×3.60 แล้วมีเสียครึ่ง 1 คู่ → 3.60 ÷ 2 = <strong>×1.80</strong>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-4 md:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="font-bold text-rose-900">5. แพ้เต็ม / เสียเต็ม (Lose) — ทำให้บิลตายทันที</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-200 text-rose-900">ยอดรับ = 0 บาท</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              ตามกฎของบอลสเต็ป (Mix Parlay) ทุกคู่ในบิลเชื่อมโยงกัน <strong>หากมีแม้แต่ 1 คู่ที่แพ้เต็ม</strong> บิลทั้งหมดจะถือว่าแพ้ทันที ยอดรับรวมทุน = <strong>0.00 บาท</strong> และขาดทุนเท่ากับเงินเดิมพันที่วางไว้ทั้งหมด
+            </p>
+          </div>
+        </div>
+
+        <!-- Final Formula Callout -->
+        <div class="mt-5 rounded-2xl bg-brand-900 text-white p-4 sm:p-5">
+          <p class="text-xs uppercase tracking-wider text-blue-200 font-semibold mb-1">สูตรรวมสุดท้าย (กรณีไม่มีคู่แพ้เต็ม)</p>
+          <p class="text-sm sm:text-base font-semibold leading-relaxed">
+            ยอดรับรวมทุน = เงินเดิมพัน × (ผลคูณของคู่ชนะเต็มและชนะครึ่ง) × (0.5 ^ จำนวนคู่ที่แพ้ครึ่ง)
+          </p>
+          <p class="text-xs sm:text-sm text-blue-200 mt-1.5">
+            กำไรสุทธิ = ยอดรับรวมทุน − เงินเดิมพัน &nbsp;|&nbsp; หมายเหตุ: หากตัวคูณสุทธิต่ำกว่า 1.00 แปลว่าบิลได้เงินคืนบางส่วนแต่ยังขาดทุน (เช่น เสียครึ่งหลายคู่)
+          </p>
+        </div>
+      </div>
+
+      <!-- Odds Converter Tool -->
+      <div class="glass-card rounded-3xl p-4 sm:p-7">
+        <h2 class="text-lg sm:text-xl font-bold text-brand-900 flex items-center gap-2 mb-1">
+          <i data-lucide="arrow-left-right" class="w-5 h-5 text-brand-700"></i>
+          <span>เครื่องมือแปลงค่าน้ำ &amp; คำอธิบายค่าน้ำ 3 ระบบ</span>
+        </h2>
+        <p class="text-sm text-slate-600 mb-4">
+          กรอกค่าน้ำในช่องใดช่องหนึ่ง เพื่อแปลงดูค่าที่เทียบเท่ากันในระบบอื่นทันที
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <label for="convEu" class="block text-sm font-bold text-brand-800 mb-1">ค่าน้ำยุโรป / ทศนิยม (EU)</label>
+            <input id="convEu" type="number" step="0.01" min="1.01" value="1.90" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              <strong>วิธีอ่าน:</strong> รวมทุน 1.00 แล้ว เช่น <strong>1.90</strong> คือแทง 100 ได้คืนรวม 190 (กำไร 90) ค่าต้องมากกว่า 1.00 เสมอ
+            </p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <label for="convHk" class="block text-sm font-bold text-brand-800 mb-1">ค่าน้ำฮ่องกง (HK)</label>
+            <input id="convHk" type="number" step="0.01" min="0.01" value="0.90" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              <strong>วิธีอ่าน:</strong> แสดงเฉพาะกำไร ไม่รวมทุน สูตรแปลงคือ <strong>EU = HK + 1</strong> เช่น 0.90 → EU 1.90
+            </p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <label for="convMy" class="block text-sm font-bold text-brand-800 mb-1">ค่าน้ำมาเลย์ (MY)</label>
+            <input id="convMy" type="number" step="0.01" value="0.90" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-brand-600" />
+            <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+              <strong>วิธีอ่าน:</strong> ค่าบวก (น้ำดำ) เหมือน HK แต่ค่าลบ (น้ำแดง เช่น -0.85) หมายถึง <strong>EU = 1 + (1 ÷ |MY|)</strong> เช่น -0.85 → EU 2.18
+            </p>
+          </div>
+        </div>
+        <p id="convFormulaInfo" class="text-xs text-brand-800 bg-brand-50 border border-blue-200 rounded-xl px-3.5 py-2.5 mt-4 num-tabular">
+          เมื่อเทียบจาก EU <strong>1.90</strong> → ในบิลสเต็ป: ชนะเต็ม = <strong>×1.9000</strong> | ชนะครึ่ง = <strong>×1.4500</strong> | แพ้ครึ่ง = <strong>÷2 (×0.5)</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: HANDICAP GUIDE ==================== -->
+    <section id="panel-handicap" class="hidden space-y-6 fade-in">
+      <!-- Interactive Handicap Simulator -->
+      <div class="glass-card rounded-3xl p-4 sm:p-7">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-brand-900 flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-5 h-5 text-brand-700"></i>
+              <span>เครื่องมือทดลองเช็กราคาบอล (Handicap Simulator)</span>
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              เลือกราคาต่อรองและผลต่างประตู เพื่อดูทันทีว่า <strong>ทีมต่อ</strong> และ <strong>ทีมรอง</strong> ได้หรือเสียอย่างไร พร้อมอธิบายเหตุผล
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-brand-50 border border-blue-200 rounded-2xl p-4">
+          <div class="md:col-span-4">
+            <label for="simHandicap" class="block text-xs font-bold text-brand-800 mb-1">ราคาต่อรอง (ทีมต่อให้ลูก)</label>
+            <select id="simHandicap" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div class="md:col-span-4">
+            <label for="simDiff" class="block text-xs font-bold text-brand-800 mb-1">
+              ผลต่างประตู (สกอร์ทีมต่อ − สกอร์ทีมรอง): <span id="simDiffLabel" class="text-brand-700">+1 ลูก</span>
+            </label>
+            <input id="simDiff" type="range" min="-3" max="6" step="1" value="1" class="w-full accent-brand-700 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1 num-tabular">
+              <span>แพ้ 3</span>
+              <span>เสมอ (0)</span>
+              <span>ชนะ 3</span>
+              <span>ชนะ 6</span>
+            </div>
+          </div>
+          <div class="md:col-span-4 grid grid-cols-2 gap-2">
+            <div id="simFavBox" class="rounded-xl p-3 bg-white border border-slate-200 text-center">
+              <p class="text-[11px] text-slate-500 font-semibold">ฝั่งทีมต่อ</p>
+              <p id="simFavResult" class="text-sm font-bold mt-0.5">—</p>
+            </div>
+            <div id="simDogBox" class="rounded-xl p-3 bg-white border border-slate-200 text-center">
+              <p class="text-[11px] text-slate-500 font-semibold">ฝั่งทีมรอง</p>
+              <p id="simDogResult" class="text-sm font-bold mt-0.5">—</p>
+            </div>
+          </div>
+        </div>
+        <p id="simExplanation" class="text-sm text-slate-700 bg-white border border-slate-200 rounded-xl px-4 py-3 mt-3 leading-relaxed"></p>
+      </div>
+
+      <!-- Full 17 Handicap Cards (0.0 to 4.0) -->
+      <div class="glass-card rounded-3xl p-4 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-brand-900">ประเภทราคาบอลเอเชียนแฮนดิแคปครบทั้ง 17 ราคา (0.0 – 4.0)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              แก้ไขและเติมเต็มจากเว็บต้นฉบับแล้ว (เพิ่มราคา <strong>2.5 สองลูกครึ่ง</strong> และแก้คำอธิบายราคา <strong>1.0</strong> กับ <strong>3.75</strong> ให้ถูกต้องตามหลักสากล)
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2 items-center">
+            <input
+              id="hcSearch"
+              type="text"
+              placeholder="ค้นหาราคา เช่น 0.75, 2.5, ลูกครึ่ง..."
+              class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 w-56"
+            />
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+              <button id="hcViewFav" type="button" class="px-3 py-1.5 rounded-lg bg-white text-brand-800 shadow-sm transition">มุมมองทีมต่อ</button>
+              <button id="hcViewDog" type="button" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">มุมมองทีมรอง</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4 rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 text-xs sm:text-sm text-sky-900 leading-relaxed">
+          <strong>เคล็ดลับอ่านราคาควบ (.25 และ .75):</strong> ราคาที่ลงท้ายด้วย <strong>0.25</strong> หรือ <strong>0.75</strong> คือการแบ่งเงินเดิมพันออกเป็น <strong>2 บิลเท่าๆ กัน</strong> เช่น <strong>0.75 (0.5/1)</strong> = ครึ่งหนึ่งที่ราคา <strong>0.5</strong> และอีกครึ่งที่ราคา <strong>1.0</strong> ทำให้มีโอกาสเกิด <strong>ได้ครึ่ง</strong> หรือ <strong>เสียครึ่ง</strong> เมื่อผลต่างประตูตกอยู่ตรงกลาง
+        </div>
+
+        <div id="handicapGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Over/Under Quick Note -->
+        <div class="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 sm:p-5">
+          <h3 class="font-bold text-indigo-900 flex items-center gap-2 text-sm sm:text-base mb-1.5">
+            <i data-lucide="target" class="w-4 h-4"></i>
+            <span>เพิ่มเติม: การอ่านสกอร์สูง / ต่ำ (Over / Under)</span>
+          </h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            ใช้หลักการเดียวกันกับราคาต่อรอง แต่เปลี่ยนจาก "ผลต่างประตู" เป็น <strong>"ผลรวมประตูของทั้งสองทีม"</strong> เช่น ราคาสูง/ต่ำ <strong>2.5</strong>: ถ้ารวมกันได้ 3 ประตูขึ้นไป = <strong>สูงชนะเต็ม / ต่ำแพ้เต็ม</strong> ถ้ารวม 0–2 ประตู = <strong>สูงแพ้เต็ม / ต่ำชนะเต็ม</strong> ส่วนราคา <strong>2.25 (2-2.5)</strong> ถ้าจบด้วยรวม 2 ประตู = <strong>สูงเสียครึ่ง / ต่ำได้ครึ่ง</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-blue-100/90 text-xs sm:text-sm mt-8 pb-4 space-y-1">
+      <p>เครื่องมือนี้จัดทำขึ้นเพื่อช่วยคำนวณตัวเลขและทำความเข้าใจหลักการค่าน้ำ / ราคาบอลเท่านั้น</p>
+      <p class="text-blue-200/75">หมายเหตุ: อัตราการปัดเศษทศนิยมของแต่ละเว็บไซต์อาจต่างกันเล็กน้อย (0.01–1 บาท)</p>
+    </footer>
+  </div>
+
+  <script>
+    // ==================== STATE ====================
+    let nextRowId = 1;
+    let state = {
+      activeTab: 'calc',
+      stake: 100,
+      oddsFormat: 'eu', // 'eu' | 'hk' | 'my'
+      hcView: 'fav', // 'fav' | 'dog'
+      hcQuery: '',
+      rows: []
+    };
+
+    const OUTCOME_OPTIONS = [
+      { value: 'win', label: 'ชนะเต็ม (Win)' },
+      { value: 'half_win', label: 'ชนะครึ่ง (Half Win)' },
+      { value: 'draw', label: 'เสมอ / เจ๊า (Push)' },
+      { value: 'half_loss', label: 'แพ้ครึ่ง / เสียครึ่ง (Half Loss)' },
+      { value: 'loss', label: 'แพ้เต็ม / บิลตาย (Lose)' },
+      { value: '', label: '-- ยังไม่เลือกผล --' },
+    ];
+
+    const ODDS_FORMAT_INFO = {
+      eu: {
+        short: 'EU',
+        hint: 'EU รวมทุน 1.00 ไว้ในค่าน้ำแล้ว เช่น 1.90 หมายถึงแทง 100 ได้รับรวม 190 (กำไร 90)',
+        placeholder: 'เช่น 1.90',
+        defaultVal: '1.90'
+      },
+      hk: {
+        short: 'HK',
+        hint: 'HK แสดงเฉพาะกำไร (ไม่รวมทุน) เช่น 0.90 จะถูกแปลงเป็น EU = 1.90 ก่อนนำไปคำนวณ',
+        placeholder: 'เช่น 0.90',
+        defaultVal: '0.90'
+      },
+      my: {
+        short: 'MY',
+        hint: 'MY ค่าบวก (น้ำดำ) เช่น 0.90 → EU 1.90 | ค่าลบ (น้ำแดง) เช่น -0.85 → EU = 1 + (1/0.85) = 2.18',
+        placeholder: 'เช่น 0.90 หรือ -0.85',
+        defaultVal: '0.90'
+      }
+    };
+
+    // Complete 17 Asian Handicap Lines (0.0 to 4.0) — FIXED 1.0, 2.5, and 3.75
+    const HANDICAP_DATA = [
+      { val: 0.0, code: '0 หรือ 0.0', name: 'ราคาเสมอ (ป.)', split: false, favNote: 'ชนะ = ได้เต็ม | เสมอ = เจ๊า (คืนทุน) | แพ้ = เสียเต็ม', dogNote: 'ชนะ = ได้เต็ม | เสมอ = เจ๊า (คืนทุน) | แพ้ = เสียเต็ม', exFav: 'ทีมต่อชนะ 1-0 ได้เต็ม • เสมอ 1-1 คืนทุน • แพ้ 0-1 เสียเต็ม', exDog: 'ทีมรองชนะ 1-0 ได้เต็ม • เสมอ 1-1 คืนทุน • แพ้ 0-1 เสียเต็ม' },
+      { val: 0.25, code: '0-0.5 หรือ 0.25', name: 'เสมอควบครึ่ง (ปป.)', split: true, favNote: 'ชนะ ≥1 ลูก = ได้เต็ม | เสมอ = เสียครึ่ง | แพ้ = เสียเต็ม', dogNote: 'ชนะ ≥1 ลูก = ได้เต็ม | เสมอ = ได้ครึ่ง | แพ้ = เสียเต็ม', exFav: 'ชนะ 1-0 ได้เต็ม • เสมอ 0-0 เสียครึ่ง • แพ้ 0-1 เสียเต็ม', exDog: 'เสมอ 0-0 ได้ครึ่ง • ชนะ 1-0 ได้เต็ม • แพ้ 0-1 เสียเต็ม' },
+      { val: 0.5, code: '0.5', name: 'ครึ่งลูก', split: false, favNote: 'ชนะ ≥1 ลูก = ได้เต็ม | เสมอหรือแพ้ = เสียเต็ม', dogNote: 'เสมอหรือชนะ = ได้เต็ม | แพ้ ≥1 ลูก = เสียเต็ม', exFav: 'ชนะ 1-0 ได้เต็ม • เสมอ 1-1 หรือแพ้ เสียเต็ม', exDog: 'เสมอ 1-1 หรือชนะ ได้เต็ม • แพ้ 0-1 เสียเต็ม' },
+      { val: 0.75, code: '0.5-1 หรือ 0.75', name: 'ครึ่งควบลูก', split: true, favNote: 'ชนะ ≥2 ลูก = ได้เต็ม | ชนะ 1 ลูก = ได้ครึ่ง | เสมอ/แพ้ = เสียเต็ม', dogNote: 'เสมอ/ชนะ = ได้เต็ม | แพ้ 1 ลูก = เสียครึ่ง | แพ้ ≥2 ลูก = เสียเต็ม', exFav: 'ชนะ 2-0 ได้เต็ม • ชนะ 1-0 ได้ครึ่ง • เสมอ/แพ้ เสียเต็ม', exDog: 'แพ้ 0-1 เสียครึ่ง • แพ้ 0-2 เสียเต็ม • เสมอ/ชนะ ได้เต็ม' },
+      { val: 1.0, code: '1.0', name: 'หนึ่งลูก', split: false, favNote: 'ชนะ ≥2 ลูก = ได้เต็ม | ชนะ 1 ลูก = เจ๊า (คืนทุน) | เสมอ/แพ้ = เสียเต็ม', dogNote: 'เสมอ/ชนะ = ได้เต็ม | แพ้ 1 ลูก = เจ๊า (คืนทุน) | แพ้ ≥2 ลูก = เสียเต็ม', exFav: 'ชนะ 2-0 ได้เต็ม • ชนะ 1-0 เจ๊าคืนทุน (แก้จากเว็บเดิมที่เขียนผิดว่าได้ครึ่ง) • เสมอ/แพ้ เสียเต็ม', exDog: 'แพ้ 0-1 เจ๊าคืนทุน • แพ้ 0-2 เสียเต็ม • เสมอ/ชนะ ได้เต็ม' },
+      { val: 1.25, code: '1-1.5 หรือ 1.25', name: 'ลูกควบลูกครึ่ง', split: true, favNote: 'ชนะ ≥2 ลูก = ได้เต็ม | ชนะ 1 ลูก = เสียครึ่ง | เสมอ/แพ้ = เสียเต็ม', dogNote: 'เสมอ/ชนะ = ได้เต็ม | แพ้ 1 ลูก = ได้ครึ่ง | แพ้ ≥2 ลูก = เสียเต็ม', exFav: 'ชนะ 2-0 ได้เต็ม • ชนะ 1-0 เสียครึ่ง • เสมอ/แพ้ เสียเต็ม', exDog: 'แพ้ 0-1 ได้ครึ่ง • แพ้ 0-2 เสียเต็ม • เสมอ/ชนะ ได้เต็ม' },
+      { val: 1.5, code: '1.5', name: 'ลูกครึ่ง', split: false, favNote: 'ชนะ ≥2 ลูก = ได้เต็ม | ชนะ 1 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ 1 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ ≥2 ลูก = เสียเต็ม', exFav: 'ชนะ 2-0 ได้เต็ม • ชนะ 1-0, เสมอ หรือแพ้ เสียเต็ม', exDog: 'แพ้ 0-1, เสมอ หรือชนะ ได้เต็ม • แพ้ 0-2 เสียเต็ม' },
+      { val: 1.75, code: '1.5-2 หรือ 1.75', name: 'ลูกครึ่งควบสอง', split: true, favNote: 'ชนะ ≥3 ลูก = ได้เต็ม | ชนะ 2 ลูก = ได้ครึ่ง | ชนะ ≤1 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤1 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 2 ลูก = เสียครึ่ง | แพ้ ≥3 ลูก = เสียเต็ม', exFav: 'ชนะ 3-0 ได้เต็ม • ชนะ 2-0 ได้ครึ่ง • ชนะ 1-0 เสียเต็ม', exDog: 'แพ้ 0-2 เสียครึ่ง • แพ้ 0-3 เสียเต็ม • แพ้ 0-1 ได้เต็ม' },
+      { val: 2.0, code: '2.0', name: 'สองลูก', split: false, favNote: 'ชนะ ≥3 ลูก = ได้เต็ม | ชนะ 2 ลูก = เจ๊า (คืนทุน) | ชนะ ≤1 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤1 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 2 ลูก = เจ๊า (คืนทุน) | แพ้ ≥3 ลูก = เสียเต็ม', exFav: 'ชนะ 3-0 ได้เต็ม • ชนะ 2-0 เจ๊าคืนทุน • ชนะ 1-0 เสียเต็ม', exDog: 'แพ้ 0-2 เจ๊าคืนทุน • แพ้ 0-3 เสียเต็ม • แพ้ 0-1 ได้เต็ม' },
+      { val: 2.25, code: '2-2.5 หรือ 2.25', name: 'สองลูกควบสองลูกครึ่ง', split: true, favNote: 'ชนะ ≥3 ลูก = ได้เต็ม | ชนะ 2 ลูก = เสียครึ่ง | ชนะ ≤1 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤1 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 2 ลูก = ได้ครึ่ง | แพ้ ≥3 ลูก = เสียเต็ม', exFav: 'ชนะ 3-0 ได้เต็ม • ชนะ 2-0 เสียครึ่ง • ชนะ 1-0 เสียเต็ม', exDog: 'แพ้ 0-2 ได้ครึ่ง • แพ้ 0-3 เสียเต็ม • แพ้ 0-1 ได้เต็ม' },
+      { val: 2.5, code: '2.5', name: 'สองลูกครึ่ง (เพิ่มเติม)', split: false, favNote: 'ชนะ ≥3 ลูก = ได้เต็ม | ชนะ ≤2 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤2 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ ≥3 ลูก = เสียเต็ม', exFav: 'ชนะ 3-0 ได้เต็ม • ชนะ 2-0 เสียเต็ม (ราคานี้เว็บเดิมข้ามไป)', exDog: 'แพ้ 0-2 ได้เต็ม • แพ้ 0-3 เสียเต็ม' },
+      { val: 2.75, code: '2.5-3 หรือ 2.75', name: 'สองลูกครึ่งควบสาม', split: true, favNote: 'ชนะ ≥4 ลูก = ได้เต็ม | ชนะ 3 ลูก = ได้ครึ่ง | ชนะ ≤2 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤2 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 3 ลูก = เสียครึ่ง | แพ้ ≥4 ลูก = เสียเต็ม', exFav: 'ชนะ 4-0 ได้เต็ม • ชนะ 3-0 ได้ครึ่ง • ชนะ 2-0 เสียเต็ม', exDog: 'แพ้ 0-3 เสียครึ่ง • แพ้ 0-4 เสียเต็ม • แพ้ 0-2 ได้เต็ม' },
+      { val: 3.0, code: '3.0', name: 'สามลูก', split: false, favNote: 'ชนะ ≥4 ลูก = ได้เต็ม | ชนะ 3 ลูก = เจ๊า (คืนทุน) | ชนะ ≤2 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤2 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 3 ลูก = เจ๊า (คืนทุน) | แพ้ ≥4 ลูก = เสียเต็ม', exFav: 'ชนะ 4-0 ได้เต็ม • ชนะ 3-0 เจ๊าคืนทุน • ชนะ 2-0 เสียเต็ม', exDog: 'แพ้ 0-3 เจ๊าคืนทุน • แพ้ 0-4 เสียเต็ม • แพ้ 0-2 ได้เต็ม' },
+      { val: 3.25, code: '3-3.5 หรือ 3.25', name: 'สามลูกควบสามลูกครึ่ง', split: true, favNote: 'ชนะ ≥4 ลูก = ได้เต็ม | ชนะ 3 ลูก = เสียครึ่ง | ชนะ ≤2 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤2 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 3 ลูก = ได้ครึ่ง | แพ้ ≥4 ลูก = เสียเต็ม', exFav: 'ชนะ 4-0 ได้เต็ม • ชนะ 3-0 เสียครึ่ง • ชนะ 2-0 เสียเต็ม', exDog: 'แพ้ 0-3 ได้ครึ่ง • แพ้ 0-4 เสียเต็ม • แพ้ 0-2 ได้เต็ม' },
+      { val: 3.5, code: '3.5', name: 'สามลูกครึ่ง', split: false, favNote: 'ชนะ ≥4 ลูก = ได้เต็ม | ชนะ ≤3 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤3 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ ≥4 ลูก = เสียเต็ม', exFav: 'ชนะ 4-0 ได้เต็ม • ชนะ 3-0 เสียเต็ม', exDog: 'แพ้ 0-3 ได้เต็ม • แพ้ 0-4 เสียเต็ม' },
+      { val: 3.75, code: '3.5-4 หรือ 3.75', name: 'สามลูกครึ่งควบสี่', split: true, favNote: 'ชนะ ≥5 ลูก = ได้เต็ม | ชนะ 4 ลูก = ได้ครึ่ง | ชนะ ≤3 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤3 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 4 ลูก = เสียครึ่ง | แพ้ ≥5 ลูก = เสียเต็ม', exFav: 'ชนะ 5-0 ได้เต็ม • ชนะ 4-0 ได้ครึ่ง • ชนะ 3-0 เสียเต็ม (แก้จากเว็บเดิมที่เขียนคลาดเคลื่อน)', exDog: 'แพ้ 0-4 เสียครึ่ง • แพ้ 0-5 เสียเต็ม • แพ้ 0-3 ได้เต็ม' },
+      { val: 4.0, code: '4.0', name: 'สี่ลูก', split: false, favNote: 'ชนะ ≥5 ลูก = ได้เต็ม | ชนะ 4 ลูก = เจ๊า (คืนทุน) | ชนะ ≤3 ลูก/เสมอ/แพ้ = เสียเต็ม', dogNote: 'แพ้ ≤3 ลูก/เสมอ/ชนะ = ได้เต็ม | แพ้ 4 ลูก = เจ๊า (คืนทุน) | แพ้ ≥5 ลูก = เสียเต็ม', exFav: 'ชนะ 5-0 ได้เต็ม • ชนะ 4-0 เจ๊าคืนทุน • ชนะ 3-0 เสียเต็ม', exDog: 'แพ้ 0-4 เจ๊าคืนทุน • แพ้ 0-5 เสียเต็ม • แพ้ 0-3 ได้เต็ม' },
+    ];
+
+    // ==================== HELPERS ====================
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msg = document.getElementById('toast-msg');
+      msg.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function fmtNum(n, digits = 2) {
+      if (!Number.isFinite(n)) return '0.00';
+      return n.toLocaleString('en-US', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function toDecimalOdds(raw, format) {
+      const v = parseFloat(raw);
+      if (!Number.isFinite(v) || v === 0) return null;
+      if (format === 'eu') {
+        return v > 1 ? v : null;
+      }
+      if (format === 'hk') {
+        return v > 0 ? 1 + v : null;
+      }
+      if (format === 'my') {
+        if (v > 0 && v <= 10) return 1 + v;
+        if (v < 0 && Math.abs(v) >= 0.01) return 1 + (1 / Math.abs(v));
+        return null;
+      }
+      return null;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function createRow(name = '', odds = '', outcome = 'win') {
+      return { id: nextRowId++, name, odds, outcome };
+    }
+
+    function saveStateSafe() {
+      try {
+        localStorage.setItem('billball_pro_v1', JSON.stringify({
+          stake: state.stake,
+          oddsFormat: state.oddsFormat,
+          rows: state.rows
+        }));
+      } catch (e) {}
+    }
+
+    function loadStateSafe() {
+      try {
+        const raw = localStorage.getItem('billball_pro_v1');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+          state.stake = Number.isFinite(parsed.stake) ? parsed.stake : 100;
+          state.oddsFormat = ['eu', 'hk', 'my'].includes(parsed.oddsFormat) ? parsed.oddsFormat : 'eu';
+          state.rows = parsed.rows.map(r => createRow(r.name || '', r.odds ?? '', r.outcome ?? 'win'));
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    // ==================== INITIAL DATA ====================
+    function loadDemoBill() {
+      state.oddsFormat = 'eu';
+      state.stake = 100;
+      state.rows = [
+        createRow('คู่ที่ 1 (ตัวอย่างชนะเต็ม)', '1.90', 'win'),
+        createRow('คู่ที่ 2 (ตัวอย่างชนะครึ่ง)', '1.84', 'half_win'),
+        createRow('คู่ที่ 3 (ตัวอย่างเสมอ/เจ๊า)', '2.05', 'draw'),
+        createRow('คู่ที่ 4 (ตัวอย่างแพ้ครึ่ง)', '1.95', 'half_loss'),
+        createRow('คู่ที่ 5 (ตัวอย่างชนะเต็ม)', '1.80', 'win'),
+      ];
+      document.getElementById('stakeInput').value = state.stake;
+      document.getElementById('oddsFormat').value = state.oddsFormat;
+      updateFormatUI();
+      renderRows();
+      calculateAndRender();
+      saveStateSafe();
+      showToast('โหลดตัวอย่างบิลครบทุกกรณีแล้ว ลองเปลี่ยนผลคู่ที่ 5 เป็น "แพ้เต็ม" ดูได้');
+    }
+
+    // ==================== TABS ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const tabs = ['calc', 'guide', 'handicap'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tab) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('tab-inactive');
+          panel.classList.remove('hidden');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('tab-inactive');
+          panel.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateFormatUI() {
+      const info = ODDS_FORMAT_INFO[state.oddsFormat];
+      document.getElementById('oddsFormatHint').textContent = info.hint;
+      document.getElementById('tableOddsLabel').textContent = `(${info.short})`;
+    }
+
+    // ==================== RENDER BET ROWS ====================
+    function computeRowPreview(row) {
+      if (!row.outcome) {
+        return { valid: false, status: 'pending', text: 'ยังไม่เลือกผล', badgeClass: 'bg-slate-100 text-slate-500' };
+      }
+      if (row.outcome === 'draw') {
+        return { valid: true, mult: 1, text: '×1.0000 (ตัดออก)', badgeClass: 'bg-slate-100 text-slate-700' };
+      }
+      if (row.outcome === 'loss') {
+        return { valid: true, mult: 0, text: '×0 (บิลตายทั้งใบ)', badgeClass: 'bg-rose-100 text-rose-800' };
+      }
+      if (row.outcome === 'half_loss') {
+        return { valid: true, mult: 0.5, text: '÷2 (×0.5000)', badgeClass: 'bg-amber-100 text-amber-800' };
+      }
+      const d = toDecimalOdds(row.odds, state.oddsFormat);
+      if (d === null) {
+        const msg = state.oddsFormat === 'eu' ? 'กรอกค่าน้ำ > 1.00' : state.oddsFormat === 'hk' ? 'กรอกค่าน้ำ > 0' : 'กรอกค่าน้ำที่ไม่ใช่ 0';
+        return { valid: false, status: 'invalid', text: msg, badgeClass: 'bg-orange-100 text-orange-700' };
+      }
+      if (row.outcome === 'win') {
+        return { valid: true, mult: d, dec: d, text: `×${d.toFixed(4)}`, badgeClass: 'bg-emerald-100 text-emerald-800' };
+      }
+      // half_win
+      const m = 1 + (d - 1) / 2;
+      return { valid: true, mult: m, dec: d, text: `×${m.toFixed(4)}`, badgeClass: 'bg-teal-100 text-teal-800' };
+    }
+
+    function renderRows() {
+      const tbody = document.getElementById('betRowsBody');
+      const info = ODDS_FORMAT_INFO[state.oddsFormat];
+      document.getElementById('pairCountBadge').textContent = `ทั้งหมด ${state.rows.length} คู่`;
+
+      tbody.innerHTML = state.rows.map((row, idx) => {
+        const preview = computeRowPreview(row);
+        const optionsHtml = OUTCOME_OPTIONS.map(opt =>
+          `<option value="${opt.value}" ${row.outcome === opt.value ? 'selected' : ''}>${opt.label}</option>`
+        ).join('');
+
+        return `
+          <tr data-id="${row.id}" class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 text-center font-bold text-slate-500 num-tabular">${idx + 1}</td>
+            <td class="py-2.5 px-3">
+              <input
+                type="text"
+                data-field="name"
+                value="${escapeHtml(row.name)}"
+                placeholder="เช่น คู่ที่ ${idx + 1}"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </td>
+            <td class="py-2.5 px-3">
+              <input
+                type="number"
+                step="0.01"
+                data-field="odds"
+                value="${escapeHtml(row.odds)}"
+                placeholder="${info.placeholder}"
+                class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm font-semibold num-tabular focus:outline-none focus:ring-2 focus:ring-brand-600"
+              />
+            </td>
+            <td class="py-2.5 px-3">
+              <select
+                data-field="outcome"
+                class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand-600"
+              >
+                ${optionsHtml}
+              </select>
+            </td>
+            <td class="py-2.5 px-3">
+              <span data-preview="${row.id}" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold num-tabular ${preview.badgeClass}">
+                ${preview.text}
+              </span>
+            </td>
+            <td class="py-2.5 px-3 text-center">
+              <button
+                type="button"
+                data-action="remove"
+                title="ลบแถวนี้"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+              >
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateSingleRowPreview(row) {
+      const badge = document.querySelector(`[data-preview="${row.id}"]`);
+      if (!badge) return;
+      const preview = computeRowPreview(row);
+      badge.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold num-tabular ${preview.badgeClass}`;
+      badge.textContent = preview.text;
+    }
+
+    // ==================== CALCULATE & RENDER RESULT ====================
+    function calculateAndRender() {
+      const stake = Math.max(0, parseFloat(state.stake) || 0);
+      let hasLoss = false;
+      let winMult = 1;
+      let halfLossCount = 0;
+      let activeCount = 0;
+      let skippedCount = 0;
+      let missingOddsCount = 0;
+
+      const steps = [];
+
+      state.rows.forEach((row, idx) => {
+        const label = row.name.trim() ? `คู่ที่ ${idx + 1} (${escapeHtml(row.name.trim())})` : `คู่ที่ ${idx + 1}`;
+        const rawOdds = parseFloat(row.odds);
+
+        if (!row.outcome) {
+          skippedCount++;
+          steps.push({ tone: 'neutral', text: `<strong>${label}:</strong> ยังไม่เลือกผลการแข่งขัน (ข้ามไว้ก่อน)` });
+          return;
+        }
+        if (row.outcome === 'draw') {
+          steps.push({ tone: 'slate', text: `<strong>${label}:</strong> เสมอ / เจ๊า → <strong>ตัดออก (×1.0000)</strong> ไม่นำมาคูณและบิลไม่ตาย` });
+          return;
+        }
+        if (row.outcome === 'loss') {
+          hasLoss = true;
+          activeCount++;
+          steps.push({ tone: 'rose', text: `<strong>${label}:</strong> แพ้เต็ม → <strong class="text-rose-700">บิลตายทันที (ยอดรับ = 0.00 ฿)</strong>` });
+          return;
+        }
+        if (row.outcome === 'half_loss') {
+          halfLossCount++;
+          activeCount++;
+          steps.push({ tone: 'amber', text: `<strong>${label}:</strong> แพ้ครึ่ง / เสียครึ่ง → นำตัวคูณรวมของบิลมา <strong>หาร 2 (×0.5000)</strong>` });
+          return;
+        }
+
+        const d = toDecimalOdds(row.odds, state.oddsFormat);
+        if (d === null) {
+          missingOddsCount++;
+          steps.push({ tone: 'orange', text: `<strong>${label}:</strong> ยังไม่ได้กรอกค่าน้ำที่ถูกต้อง จึงยังไม่นำมาคูณ` });
+          return;
+        }
+
+        activeCount++;
+        const convText = state.oddsFormat === 'eu'
+          ? `EU ${d.toFixed(2)}`
+          : state.oddsFormat === 'hk'
+            ? `HK ${rawOdds.toFixed(2)} → แปลงเป็น EU ${d.toFixed(4)}`
+            : `MY ${rawOdds.toFixed(2)} → แปลงเป็น EU ${d.toFixed(4)}`;
+
+        if (row.outcome === 'win') {
+          winMult *= d;
+          steps.push({
+            tone: 'emerald',
+            text: `<strong>${label}:</strong> ชนะเต็ม (${convText}) → คูณเต็ม <strong>×${d.toFixed(4)}</strong>`
+          });
+        } else if (row.outcome === 'half_win') {
+          const halfM = 1 + (d - 1) / 2;
+          winMult *= halfM;
+          steps.push({
+            tone: 'teal',
+            text: `<strong>${label}:</strong> ชนะครึ่ง (${convText}) → ใช้สูตร 1 + (${d.toFixed(4)} − 1) ÷ 2 = <strong>×${halfM.toFixed(4)}</strong>`
+          });
+        }
+      });
+
+      const finalMult = hasLoss ? 0 : winMult * Math.pow(0.5, halfLossCount);
+      const totalReturn = hasLoss ? 0 : stake * finalMult;
+      const netProfit = totalReturn - stake;
+      const roi = stake > 0 ? (netProfit / stake) * 100 : 0;
+
+      // KPIs
+      document.getElementById('resStake').textContent = `${fmtNum(stake)} ฿`;
+      document.getElementById('resActiveCount').textContent = `คิดจริง ${activeCount} คู่${skippedCount ? ` (เว้น ${skippedCount})` : ''}${missingOddsCount ? ` (รอค่าน้ำ ${missingOddsCount})` : ''}`;
+      document.getElementById('resMultiplier').textContent = hasLoss ? '×0.0000' : `×${finalMult.toFixed(4)}`;
+      document.getElementById('resHalfLossNote').textContent = hasLoss
+        ? 'มีคู่แพ้เต็ม บิลสิ้นสุด'
+        : halfLossCount > 0
+          ? `ก่อนหารเสียครึ่ง ×${winMult.toFixed(4)} (÷2 จำนวน ${halfLossCount} ครั้ง)`
+          : 'ไม่มีคู่เสียครึ่ง';
+      document.getElementById('resTotalReturn').textContent = `${fmtNum(totalReturn)} ฿`;
+
+      const profitSign = netProfit > 0 ? '+' : '';
+      document.getElementById('resNetProfit').textContent = `${profitSign}${fmtNum(netProfit)} ฿`;
+      document.getElementById('resRoi').textContent = `ROI: ${roi > 0 ? '+' : ''}${fmtNum(roi)}%`;
+
+      // Styling Status
+      const badge = document.getElementById('billStatusBadge');
+      const iconWrap = document.getElementById('statusIconWrap');
+      const subtitle = document.getElementById('statusSubtitle');
+      const netCard = document.getElementById('netProfitCard');
+      const netLabel = document.getElementById('netProfitLabel');
+      const netVal = document.getElementById('resNetProfit');
+      const roiEl = document.getElementById('resRoi');
+
+      if (hasLoss) {
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-rose-100 text-rose-800 border border-rose-200';
+        badge.textContent = 'บิลตาย (แพ้เต็ม)';
+        iconWrap.className = 'w-10 h-10 rounded-2xl flex items-center justify-center bg-rose-100 text-rose-700';
+        iconWrap.innerHTML = '<i data-lucide="x-circle" class="w-5 h-5"></i>';
+        subtitle.textContent = 'มีอย่างน้อย 1 คู่ที่แพ้เต็ม จึงเสียเงินเดิมพันทั้งหมด';
+        netCard.className = 'rounded-2xl border border-rose-200 bg-rose-50 p-4';
+        netLabel.className = 'text-xs font-medium text-rose-700';
+        netVal.className = 'text-xl sm:text-2xl font-bold text-rose-800 num-tabular mt-1';
+        roiEl.className = 'text-xs text-rose-700/80 mt-1';
+      } else if (netProfit > 0.004) {
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+        badge.textContent = 'บิลได้กำไร';
+        iconWrap.className = 'w-10 h-10 rounded-2xl flex items-center justify-center bg-emerald-100 text-emerald-700';
+        iconWrap.innerHTML = '<i data-lucide="trending-up" class="w-5 h-5"></i>';
+        subtitle.textContent = 'ตัวคูณสุทธิมากกว่า 1.0000 จึงได้รับทั้งทุนและกำไรคืน';
+        netCard.className = 'rounded-2xl border border-emerald-200 bg-emerald-50 p-4';
+        netLabel.className = 'text-xs font-medium text-emerald-700';
+        netVal.className = 'text-xl sm:text-2xl font-bold text-emerald-800 num-tabular mt-1';
+        roiEl.className = 'text-xs text-emerald-700/80 mt-1';
+      } else if (netProfit < -0.004) {
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 border border-amber-200';
+        badge.textContent = 'ได้คืนบางส่วน (ขาดทุน)';
+        iconWrap.className = 'w-10 h-10 rounded-2xl flex items-center justify-center bg-amber-100 text-amber-700';
+        iconWrap.innerHTML = '<i data-lucide="trending-down" class="w-5 h-5"></i>';
+        subtitle.textContent = 'บิลไม่ตาย แต่หลังหารคู่เสียครึ่งแล้ว ตัวคูณสุทธิน้อยกว่า 1.0000';
+        netCard.className = 'rounded-2xl border border-amber-200 bg-amber-50 p-4';
+        netLabel.className = 'text-xs font-medium text-amber-800';
+        netVal.className = 'text-xl sm:text-2xl font-bold text-amber-900 num-tabular mt-1';
+        roiEl.className = 'text-xs text-amber-800/80 mt-1';
+      } else {
+        badge.className = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-slate-200 text-slate-800 border border-slate-300';
+        badge.textContent = 'เท่าทุน (คืนทุน)';
+        iconWrap.className = 'w-10 h-10 rounded-2xl flex items-center justify-center bg-slate-200 text-slate-700';
+        iconWrap.innerHTML = '<i data-lucide="equal" class="w-5 h-5"></i>';
+        subtitle.textContent = 'ยอดรับรวมทุนเท่ากับเงินเดิมพันที่ลงไป';
+        netCard.className = 'rounded-2xl border border-slate-200 bg-slate-50 p-4';
+        netLabel.className = 'text-xs font-medium text-slate-600';
+        netVal.className = 'text-xl sm:text-2xl font-bold text-slate-800 num-tabular mt-1';
+        roiEl.className = 'text-xs text-slate-600 mt-1';
+      }
+
+      // Render Step-by-Step Box
+      const toneMap = {
+        emerald: 'bg-emerald-50/90 border-emerald-200',
+        teal: 'bg-teal-50/90 border-teal-200',
+        amber: 'bg-amber-100/70 border-amber-300',
+        rose: 'bg-rose-50/90 border-rose-200',
+        orange: 'bg-orange-50/90 border-orange-200',
+        slate: 'bg-slate-50 border-slate-200',
+        neutral: 'bg-white border-slate-200',
+      };
+
+      const stepHtml = steps.map(s =>
+        `<div class="px-3 py-2 rounded-xl border text-xs sm:text-sm num-tabular ${toneMap[s.tone] || toneMap.neutral}">${s.text}</div>`
+      ).join('');
+
+      let summaryLine = '';
+      if (hasLoss) {
+        summaryLine = `<div class="mt-3 p-3 rounded-xl bg-rose-900 text-white text-xs sm:text-sm font-semibold num-tabular">
+          สรุปสุดท้าย: บิลมีคู่แพ้เต็ม → ยอดรับรวมทุน = 0.00 ฿ | ขาดทุนสุทธิ = −${fmtNum(stake)} ฿
+        </div>`;
+      } else {
+        const halfText = halfLossCount > 0
+          ? ` ÷ ${Math.pow(2, halfLossCount)} <span class="text-blue-200 font-normal">(เสียครึ่ง ${halfLossCount} คู่)</span>`
+          : '';
+        summaryLine = `<div class="mt-3 p-3 rounded-xl bg-brand-900 text-white text-xs sm:text-sm font-semibold num-tabular leading-relaxed">
+          สรุปสุดท้าย: (${winMult.toFixed(4)}${halfText}) = ตัวคูณสุทธิ <strong>×${finalMult.toFixed(4)}</strong><br/>
+          ยอดรับรวมทุน = ${fmtNum(stake)} × ${finalMult.toFixed(4)} = <strong>${fmtNum(totalReturn)} ฿</strong> | กำไร/ขาดทุนสุทธิ = ${fmtNum(totalReturn)} − ${fmtNum(stake)} = <strong>${profitSign}${fmtNum(netProfit)} ฿</strong>
+        </div>`;
+      }
+
+      document.getElementById('stepByStepBox').innerHTML = stepHtml + summaryLine;
+      if (window.lucide) lucide.createIcons();
+
+      // store last result for copy
+      window.__lastSummaryText = [
+        `สรุปคำนวณบิลบอลสเต็ป (${state.rows.length} คู่, ค่าน้ำแบบ ${ODDS_FORMAT_INFO[state.oddsFormat].short})`,
+        `เงินเดิมพัน: ${fmtNum(stake)} บาท`,
+        `ตัวคูณสุทธิ: ${hasLoss ? '0.0000 (บิลตาย)' : finalMult.toFixed(4)}`,
+        `ยอดรับรวมทุน: ${fmtNum(totalReturn)} บาท`,
+        `กำไร/ขาดทุนสุทธิ: ${profitSign}${fmtNum(netProfit)} บาท (ROI ${roi > 0 ? '+' : ''}${fmtNum(roi)}%)`
+      ].join('\n');
+    }
+
+    // ==================== CONVERTER ====================
+    function updateConverter(source) {
+      const euEl = document.getElementById('convEu');
+      const hkEl = document.getElementById('convHk');
+      const myEl = document.getElementById('convMy');
+      let eu = null;
+
+      if (source === 'eu') {
+        const v = parseFloat(euEl.value);
+        if (Number.isFinite(v) && v > 1.001) {
+          eu = v;
+          const hk = eu - 1;
+          hkEl.value = hk.toFixed(2);
+          myEl.value = hk <= 1 ? hk.toFixed(2) : (-1 / hk).toFixed(2);
+        }
+      } else if (source === 'hk') {
+        const v = parseFloat(hkEl.value);
+        if (Number.isFinite(v) && v > 0) {
+          eu = 1 + v;
+          euEl.value = eu.toFixed(2);
+          myEl.value = v <= 1 ? v.toFixed(2) : (-1 / v).toFixed(2);
+        }
+      } else if (source === 'my') {
+        const v = parseFloat(myEl.value);
+        if (Number.isFinite(v) && v !== 0) {
+          eu = v > 0 ? 1 + v : 1 + (1 / Math.abs(v));
+          euEl.value = eu.toFixed(2);
+          hkEl.value = (eu - 1).toFixed(2);
+        }
+      }
+
+      if (eu !== null) {
+        const halfWin = 1 + (eu - 1) / 2;
+        document.getElementById('convFormulaInfo').innerHTML =
+          `เมื่อเทียบจาก EU <strong>${eu.toFixed(2)}</strong> → ในบิลสเต็ป: ชนะเต็ม = <strong>×${eu.toFixed(4)}</strong> | ชนะครึ่ง = <strong>×${halfWin.toFixed(4)}</strong> | แพ้ครึ่ง = <strong>÷2 (×0.5)</strong>`;
+      }
+    }
+
+    // ==================== HANDICAP SIMULATOR & CARDS ====================
+    function evalSingleLine(diff, line) {
+      const adj = diff - line;
+      if (adj > 0) return 1;    // win full
+      if (adj === 0) return 0;  // push
+      return -1;                // lose full
+    }
+
+    function evalHandicap(diff, hc) {
+      // Returns score from -1 (full loss) to +1 (full win) for favorite
+      const frac = Math.round((hc - Math.floor(hc)) * 100) / 100;
+      let score;
+      if (frac === 0.25 || frac === 0.75) {
+        const lo = hc - 0.25;
+        const hi = hc + 0.25;
+        score = (evalSingleLine(diff, lo) + evalSingleLine(diff, hi)) / 2;
+      } else {
+        score = evalSingleLine(diff, hc);
+      }
+
+      const mapResult = (s) => {
+        if (s === 1) return { label: 'ชนะเต็ม', cls: 'text-emerald-700', box: 'bg-emerald-50 border-emerald-200' };
+        if (s === 0.5) return { label: 'ชนะครึ่ง', cls: 'text-teal-700', box: 'bg-teal-50 border-teal-200' };
+        if (s === 0) return { label: 'เสมอ / เจ๊า', cls: 'text-slate-700', box: 'bg-slate-100 border-slate-300' };
+        if (s === -0.5) return { label: 'แพ้ครึ่ง (เสียครึ่ง)', cls: 'text-amber-700', box: 'bg-amber-50 border-amber-200' };
+        return { label: 'แพ้เต็ม (บิลตาย)', cls: 'text-rose-700', box: 'bg-rose-50 border-rose-200' };
+      };
+      return { fav: mapResult(score), dog: mapResult(-score), score };
+    }
+
+    function initHandicapSimulator() {
+      const sel = document.getElementById('simHandicap');
+      sel.innerHTML = HANDICAP_DATA.map(h =>
+        `<option value="${h.val}" ${h.val === 0.75 ? 'selected' : ''}>${h.code} (${h.name})</option>`
+      ).join('');
+      updateSimulator();
+    }
+
+    function updateSimulator() {
+      const hc = parseFloat(document.getElementById('simHandicap').value);
+      const diff = parseInt(document.getElementById('simDiff').value, 10);
+      const item = HANDICAP_DATA.find(h => h.val === hc) || HANDICAP_DATA[0];
+
+      const diffText = diff > 0
+        ? `ทีมต่อชนะ ${diff} ลูก (+${diff})`
+        : diff === 0
+          ? 'เสมอกัน (0)'
+          : `ทีมต่อแพ้ ${Math.abs(diff)} ลูก (${diff})`;
+      document.getElementById('simDiffLabel').textContent = diffText;
+
+      const res = evalHandicap(diff, hc);
+      const favBox = document.getElementById('simFavBox');
+      const dogBox = document.getElementById('simDogBox');
+      const favRes = document.getElementById('simFavResult');
+      const dogRes = document.getElementById('simDogResult');
+
+      favBox.className = `rounded-xl p-3 border text-center ${res.fav.box}`;
+      favRes.className = `text-sm font-bold mt-0.5 ${res.fav.cls}`;
+      favRes.textContent = res.fav.label;
+
+      dogBox.className = `rounded-xl p-3 border text-center ${res.dog.box}`;
+      dogRes.className = `text-sm font-bold mt-0.5 ${res.dog.cls}`;
+      dogRes.textContent = res.dog.label;
+
+      let explanation = '';
+      if (item.split) {
+        const lo = (hc - 0.25).toFixed(1).replace(/\.0$/, '');
+        const hi = (hc + 0.25).toFixed(1).replace(/\.0$/, '');
+        const loRes = evalSingleLine(diff, hc - 0.25);
+        const hiRes = evalSingleLine(diff, hc + 0.25);
+        const word = (x) => x === 1 ? 'ชนะ' : x === 0 ? 'เจ๊า' : 'แพ้';
+        explanation = `ราคาควบ <strong>${item.code}</strong> จะแบ่งเงินเป็น 2 ส่วนเท่าๆ กัน คือ <strong>${lo}</strong> และ <strong>${hi}</strong>: เมื่อผลต่างประตูคือ <strong>${diffText}</strong> ทีมต่อจะได้ผล <strong>${word(loRes)}</strong> ที่ราคา ${lo} และ <strong>${word(hiRes)}</strong> ที่ราคา ${hi} → ผลรวมฝั่งทีมต่อจึงเป็น <strong>${res.fav.label}</strong> (ฝั่งทีมรอง <strong>${res.dog.label}</strong>)`;
+      } else {
+        const adj = diff - hc;
+        explanation = `คิดจากสูตร (ผลต่างประตู − ราคาต่อรอง) = (${diff} − ${hc}) = <strong>${adj > 0 ? '+' : ''}${adj}</strong> → เมื่อค่ามากกว่า 0 ทีมต่อชนะ, เท่ากับ 0 เจ๊าคืนทุน, น้อยกว่า 0 ทีมต่อแพ้ ดังนั้นฝั่งทีมต่อ <strong>${res.fav.label}</strong> และฝั่งทีมรอง <strong>${res.dog.label}</strong>`;
+      }
+      document.getElementById('simExplanation').innerHTML = explanation;
+    }
+
+    function renderHandicapGrid() {
+      const q = state.hcQuery.trim().toLowerCase();
+      const filtered = HANDICAP_DATA.filter(h =>
+        !q ||
+        h.code.toLowerCase().includes(q) ||
+        h.name.toLowerCase().includes(q) ||
+        String(h.val).includes(q)
+      );
+
+      const grid = document.getElementById('handicapGrid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 text-center py-8 text-slate-500 text-sm">ไม่พบราคาบอลที่ค้นหา</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(h => {
+        const isFav = state.hcView === 'fav';
+        const note = isFav ? h.favNote : h.dogNote;
+        const example = isFav ? h.exFav : h.exDog;
+        const badge = h.split
+          ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ราคาควบ (มีครึ่ง)</span>`
+          : `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">ราคาเต็ม</span>`;
+
+        return `
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 border-l-4 ${h.split ? 'border-l-amber-500' : 'border-l-brand-700'} hover:shadow-md transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">${h.name} <span class="text-brand-700 num-tabular">(${h.code})</span></h3>
+              ${badge}
+            </div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${note}</p>
+            <div class="mt-2.5 text-xs bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-sky-900 leading-relaxed">
+              <strong>ตัวอย่าง (${isFav ? 'ทีมต่อ' : 'ทีมรอง'}):</strong> ${example}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ==================== EVENT BINDINGS ====================
+    function bindEvents() {
+      // Tabs
+      document.getElementById('tab-calc').addEventListener('click', () => switchTab('calc'));
+      document.getElementById('tab-guide').addEventListener('click', () => switchTab('guide'));
+      document.getElementById('tab-handicap').addEventListener('click', () => switchTab('handicap'));
+
+      // Stake input & presets
+      document.getElementById('stakeInput').addEventListener('input', (e) => {
+        state.stake = parseFloat(e.target.value) || 0;
+        calculateAndRender();
+        saveStateSafe();
+      });
+      document.querySelectorAll('.stake-preset').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.stake);
+          state.stake = val;
+          document.getElementById('stakeInput').value = val;
+          calculateAndRender();
+          saveStateSafe();
+        });
+      });
+
+      // Odds format
+      document.getElementById('oddsFormat').addEventListener('change', (e) => {
+        state.oddsFormat = e.target.value;
+        updateFormatUI();
+        renderRows();
+        calculateAndRender();
+        saveStateSafe();
+      });
+
+      // Bet table delegation
+      const tbody = document.getElementById('betRowsBody');
+      tbody.addEventListener('input', (e) => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        const row = state.rows.find(r => r.id === id);
+        if (!row) return;
+        const field = e.target.dataset.field;
+        if (field === 'name' || field === 'odds') {
+          row[field] = e.target.value;
+          updateSingleRowPreview(row);
+          calculateAndRender();
+          saveStateSafe();
+        }
+      });
+      tbody.addEventListener('change', (e) => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        const id = Number(tr.dataset.id);
+        const row = state.rows.find(r => r.id === id);
+        if (!row) return;
+        if (e.target.dataset.field === 'outcome') {
+          row.outcome = e.target.value;
+          updateSingleRowPreview(row);
+          calculateAndRender();
+          saveStateSafe();
+        }
+      });
+      tbody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="remove"]');
+        if (!btn) return;
+        if (state.rows.length <= 1) {
+          showToast('ต้องมีคู่บอลอย่างน้อย 1 คู่ในบิล');
+          return;
+        }
+        const tr = btn.closest('tr[data-id]');
+        const id = Number(tr.dataset.id);
+        state.rows = state.rows.filter(r => r.id !== id);
+        renderRows();
+        calculateAndRender();
+        saveStateSafe();
+      });
+
+      // Buttons
+      document.getElementById('btnAddRow').addEventListener('click', () => {
+        if (state.rows.length >= 20) {
+          showToast('เพิ่มได้สูงสุด 20 คู่ต่อบิล');
+          return;
+        }
+        const defOdds = ODDS_FORMAT_INFO[state.oddsFormat].defaultVal;
+        state.rows.push(createRow('', defOdds, 'win'));
+        renderRows();
+        calculateAndRender();
+        saveStateSafe();
+      });
+
+      document.getElementById('btnRemoveLast').addEventListener('click', () => {
+        if (state.rows.length <= 1) {
+          showToast('ต้องมีคู่บอลอย่างน้อย 1 คู่ในบิล');
+          return;
+        }
+        state.rows.pop();
+        renderRows();
+        calculateAndRender();
+        saveStateSafe();
+      });
+
+      document.getElementById('btnCalculate').addEventListener('click', () => {
+        calculateAndRender();
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('คำนวณผลลัพธ์และอัปเดตวิธีคิดแล้ว');
+      });
+
+      document.getElementById('btnPresetDemo').addEventListener('click', loadDemoBill);
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        state.stake = 100;
+        state.rows = Array.from({ length: 5 }, () => createRow('', '', ''));
+        document.getElementById('stakeInput').value = 100;
+        renderRows();
+        calculateAndRender();
+        saveStateSafe();
+        showToast('ล้างค่าในบิลแล้ว');
+      });
+
+      document.getElementById('btnCopySummary').addEventListener('click', () => {
+        const text = window.__lastSummaryText || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('คัดลอกสรุปบิลแล้ว')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      // Converter
+      document.getElementById('convEu').addEventListener('input', () => updateConverter('eu'));
+      document.getElementById('convHk').addEventListener('input', () => updateConverter('hk'));
+      document.getElementById('convMy').addEventListener('input', () => updateConverter('my'));
+
+      // Handicap simulator & search
+      document.getElementById('simHandicap').addEventListener('change', updateSimulator);
+      document.getElementById('simDiff').addEventListener('input', updateSimulator);
+      document.getElementById('hcSearch').addEventListener('input', (e) => {
+        state.hcQuery = e.target.value;
+        renderHandicapGrid();
+      });
+      document.getElementById('hcViewFav').addEventListener('click', () => {
+        state.hcView = 'fav';
+        document.getElementById('hcViewFav').className = 'px-3 py-1.5 rounded-lg bg-white text-brand-800 shadow-sm transition';
+        document.getElementById('hcViewDog').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        renderHandicapGrid();
+      });
+      document.getElementById('hcViewDog').addEventListener('click', () => {
+        state.hcView = 'dog';
+        document.getElementById('hcViewDog').className = 'px-3 py-1.5 rounded-lg bg-white text-brand-800 shadow-sm transition';
+        document.getElementById('hcViewFav').className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        renderHandicapGrid();
+      });
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกสรุปบิลแล้ว');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== INIT ====================
+    (function init() {
+      const loaded = loadStateSafe();
+      if (!loaded) {
+        state.stake = 100;
+        state.oddsFormat = 'eu';
+        state.rows = [
+          createRow('คู่ที่ 1 (ชนะเต็ม)', '1.90', 'win'),
+          createRow('คู่ที่ 2 (ชนะครึ่ง)', '1.84', 'half_win'),
+          createRow('คู่ที่ 3 (เสมอ/เจ๊า)', '2.05', 'draw'),
+          createRow('คู่ที่ 4 (แพ้ครึ่ง)', '1.95', 'half_loss'),
+          createRow('คู่ที่ 5 (ชนะเต็ม)', '1.80', 'win'),
+        ];
+      }
+      document.getElementById('stakeInput').value = state.stake;
+      document.getElementById('oddsFormat').value = state.oddsFormat;
+      updateFormatUI();
+      renderRows();
+      calculateAndRender();
+      initHandicapSimulator();
+      renderHandicapGrid();
+      bindEvents();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
